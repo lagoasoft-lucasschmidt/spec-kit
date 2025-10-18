@@ -144,6 +144,12 @@ AGENT_CONFIG = {
         "install_url": "https://aws.amazon.com/developer/learning/q-developer-cli/",
         "requires_cli": True,
     },
+    "warp2": {
+        "name": "Warp 2",
+        "folder": ".warp/",  # Warp uses .warp/workflows/ for local YAML workflows
+        "install_url": None,  # IDE-based
+        "requires_cli": False,
+    },
 }
 
 SCRIPT_TYPE_CHOICES = {"sh": "POSIX Shell (bash/zsh)", "ps": "PowerShell"}
@@ -553,6 +559,25 @@ def merge_json_files(existing_path: Path, new_content: dict, verbose: bool = Fal
     return merged
 
 def download_template_from_github(ai_assistant: str, download_dir: Path, *, script_type: str = "sh", verbose: bool = True, show_progress: bool = True, client: httpx.Client = None, debug: bool = False, github_token: str = None) -> Tuple[Path, dict]:
+    # Local testing bypass for warp2
+    if ai_assistant == "warp2":
+        local_zip = Path(__file__).parent.parent.parent / ".genreleases" / "spec-kit-template-warp2-sh-v0.0.1.zip"
+        if local_zip.exists():
+            filename = f"spec-kit-template-{ai_assistant}-{script_type}-v0.0.1.zip"
+            zip_path = download_dir / filename
+            shutil.copy2(local_zip, zip_path)
+            if verbose:
+                console.print(f"[cyan]Using local template:[/cyan] {filename}")
+                console.print(f"[cyan]Size:[/cyan] {local_zip.stat().st_size:,} bytes")
+                console.print(f"[cyan]Source:[/cyan] Local development template")
+            metadata = {
+                "filename": filename,
+                "size": local_zip.stat().st_size,
+                "release": "v0.0.1-local",
+                "asset_url": f"file://{local_zip}"
+            }
+            return zip_path, metadata
+    
     repo_owner = "github"
     repo_name = "spec-kit"
     if client is None:
@@ -859,7 +884,7 @@ def ensure_executable_scripts(project_path: Path, tracker: StepTracker | None = 
 @app.command()
 def init(
     project_name: str = typer.Argument(None, help="Name for your new project directory (optional if using --here, or use '.' for current directory)"),
-    ai_assistant: str = typer.Option(None, "--ai", help="AI assistant to use: claude, gemini, copilot, cursor-agent, qwen, opencode, codex, windsurf, kilocode, auggie, codebuddy, or q"),
+    ai_assistant: str = typer.Option(None, "--ai", help="AI assistant to use: claude, gemini, copilot, cursor-agent, qwen, opencode, codex, windsurf, kilocode, auggie, codebuddy, warp2, or q"),
     script_type: str = typer.Option(None, "--script", help="Script type to use: sh or ps"),
     ignore_agent_tools: bool = typer.Option(False, "--ignore-agent-tools", help="Skip checks for AI agent tools like Claude Code"),
     no_git: bool = typer.Option(False, "--no-git", help="Skip git repository initialization"),

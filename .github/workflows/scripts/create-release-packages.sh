@@ -184,13 +184,91 @@ build_variant() {
     q)
       mkdir -p "$base_dir/.amazonq/prompts"
       generate_commands q md "\$ARGUMENTS" "$base_dir/.amazonq/prompts" "$script" ;;
+    warp2)
+      mkdir -p "$base_dir/.warp/workflows"
+      
+      # Generate YAML workflow files for Warp
+      cat > "$base_dir/.warp/workflows/speckit.constitution.yaml" << 'EOF'
+name: "speckit.constitution"
+description: "Create project governing principles and development guidelines"
+tags: ["spec-kit", "sdd"]
+command: "echo 'Phase 1: Constitution - Establish project principles' && echo '' && echo 'Create governing principles focusing on:' && echo '- Code quality standards' && echo '- Testing requirements' && echo '- User experience consistency' && echo '- Performance requirements' && echo '' && echo 'Arguments: \$ARGUMENTS' && echo '' && echo 'Use the constitution template and examples in .specify/templates/ for guidance.'"
+arguments:
+  - name: "principles"
+    description: "Specific principles to focus on (e.g., 'performance, security, UX')"
+    default_value: "code quality, testing standards, user experience consistency, performance requirements"
+EOF
+
+      cat > "$base_dir/.warp/workflows/speckit.specify.yaml" << 'EOF'
+name: "speckit.specify"
+description: "Define what you want to build (requirements and user stories)"
+tags: ["spec-kit", "sdd"]
+command: "echo 'Phase 2: Specify - Define requirements and user stories' && echo '' && echo 'Describe WHAT you want to build and WHY:' && echo '{{requirements}}' && echo '' && echo 'Focus on:' && echo '- User stories and acceptance criteria' && echo '- Functional requirements' && echo '- Business value and objectives' && echo '' && echo 'Reference: .specify/templates/spec-template.md'"
+arguments:
+  - name: "requirements"
+    description: "What you want to build (focus on WHAT and WHY, not HOW)"
+    default_value: "Describe the feature or application you want to build"
+EOF
+
+      cat > "$base_dir/.warp/workflows/speckit.plan.yaml" << 'EOF'
+name: "speckit.plan"
+description: "Create technical implementation plans with your chosen tech stack"
+tags: ["spec-kit", "sdd"]
+command: "echo 'Phase 3: Plan - Create technical implementation plan' && echo '' && echo 'Technology preferences: {{tech_stack}}' && echo '' && echo 'Create a technical plan covering:' && echo '- Architecture and tech stack choices' && echo '- Implementation approach' && echo '- Key components and modules' && echo '- Dependencies and integrations' && echo '' && echo 'Reference: .specify/templates/plan-template.md'"
+arguments:
+  - name: "tech_stack"
+    description: "Technology stack and architecture preferences"
+    default_value: "Specify your preferred technologies, frameworks, and architecture"
+EOF
+
+      cat > "$base_dir/.warp/workflows/speckit.tasks.yaml" << 'EOF'
+name: "speckit.tasks"
+description: "Generate actionable task breakdown from implementation plan"
+tags: ["spec-kit", "sdd"]
+command: "echo 'Phase 4: Tasks - Generate actionable task breakdown' && echo '' && echo 'Review the plan in .specify/plans/ and break it down into:' && echo '- Specific, executable tasks' && echo '- Clear acceptance criteria per task' && echo '- Logical task dependencies' && echo '- Estimated effort/complexity' && echo '' && echo 'Reference: .specify/templates/tasks-template.md'"
+EOF
+
+      cat > "$base_dir/.warp/workflows/speckit.implement.yaml" << 'EOF'
+name: "speckit.implement"
+description: "Execute all tasks to build the feature according to the plan"
+tags: ["spec-kit", "sdd"]
+command: "echo 'Phase 5: Implementation - Execute the plan' && echo '' && echo 'Follow the task breakdown in .specify/tasks/ to:' && echo '- Implement according to specifications' && echo '- Follow the technical plan architecture' && echo '- Complete tasks in dependency order' && echo '- Test against acceptance criteria' && echo '' && echo 'All previous phases (Constitution → Specify → Plan → Tasks) should be complete.'"
+EOF
+
+      # Also create the WARP.md for additional context
+      cat > "$base_dir/WARP.md" << 'EOF'
+# Spec-Driven Development with GitHub Spec Kit
+
+This project includes automated Warp workflows for Spec-Driven Development.
+
+## Available Workflows
+
+- `speckit.constitution` - Establish project principles
+- `speckit.specify` - Define requirements and user stories  
+- `speckit.plan` - Create technical implementation plans
+- `speckit.tasks` - Generate actionable task breakdown
+- `speckit.implement` - Execute implementation
+
+## Usage
+
+1. Search for workflows in Command Palette or type the workflow name
+2. Follow the SDD phases in order: Constitution → Specify → Plan → Tasks → Implement
+3. Use templates in `.specify/templates/` for structured output
+
+## Project Structure
+
+- `.warp/workflows/` - Automated Warp workflows
+- `.specify/templates/` - SDD templates
+- `WARP.md` - This project configuration
+EOF
+      ;;
   esac
   ( cd "$base_dir" && zip -r "../spec-kit-template-${agent}-${script}-${NEW_VERSION}.zip" . )
   echo "Created $GENRELEASES_DIR/spec-kit-template-${agent}-${script}-${NEW_VERSION}.zip"
 }
 
 # Determine agent list
-ALL_AGENTS=(claude gemini copilot cursor-agent qwen opencode windsurf codex kilocode auggie roo codebuddy q)
+ALL_AGENTS=(claude gemini copilot cursor-agent qwen opencode windsurf codex kilocode auggie roo codebuddy q warp2)
 ALL_SCRIPTS=(sh ps)
 
 norm_list() {
